@@ -177,7 +177,10 @@ export default function CameraScreen() {
             setTimer(nextIn(TIMER_ORDER, timer));
           }}
         />
-        <View className="flex-1" />
+        <View className="flex-1 items-center justify-center">
+          <Text className="text-[15px] font-extrabold tracking-[2px] text-foreground">AI CAMERA</Text>
+          <Text className="text-[10px] font-bold tracking-[3px] text-primary">PRO STUDIO</Text>
+        </View>
         <IconButton icon="info.circle" accessibilityLabel="Recursos do aplicativo" onPress={() => router.push("/about")} />
       </View>
 
