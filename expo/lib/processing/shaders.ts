@@ -40,6 +40,7 @@ export const FINISH_UNIFORMS = [
   "gamma",
   "contrast",
   "vibrance",
+  "aesthetic",
 ] as const;
 
 /** Pass 2: unsharp mask, local contrast, white balance, exposure, levels, shadow lift, contrast and vibrance. */
@@ -56,6 +57,7 @@ uniform float white;
 uniform float gamma;
 uniform float contrast;
 uniform float vibrance;
+uniform float aesthetic;
 
 float luma(float3 c) {
   return dot(c, float3(0.2126, 0.7152, 0.0722));
@@ -101,6 +103,17 @@ half4 main(float2 xy) {
   float l2 = luma(c);
   float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
   c = mix(float3(l2), c, 1.0 + vibrance * (1.0 - sat));
+
+  // Soft faded editorial preset: lifted blacks, gently compressed highlights,
+  // slightly muted color and a subtle warm tint. Applied only when selected.
+  if (aesthetic > 0.0) {
+    float3 matte = clamp(c * 0.88 + float3(0.075, 0.070, 0.060), float3(0.0), float3(1.0));
+    float matteLuma = luma(matte);
+    matte = mix(float3(matteLuma), matte, 0.78);
+    matte.r += 0.025;
+    matte.b -= 0.018;
+    c = mix(c, matte, clamp(aesthetic, 0.0, 1.0));
+  }
 
   return half4(half3(clamp(c, float3(0.0), float3(1.0))), 1.0);
 }`;
