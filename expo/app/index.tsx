@@ -26,6 +26,7 @@ export default function CameraScreen() {
   const camera = useRef<CameraView>(null);
   const [zoom, setZoom] = useState(0);
   const [facing, setFacing] = useState<"back" | "front">("back");
+  const [pictureSize, setPictureSize] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
@@ -99,12 +100,34 @@ export default function CameraScreen() {
                 flash="off"
                 zoom={zoom}
                 mode="picture"
+                pictureSize={pictureSize}
+                autofocus="on"
                 onCameraReady={() => {
-                  // Some Android devices need the preview explicitly resumed after capture/navigation.
-                  camera.current?.resumePreview().catch(() => {});
-                  setCameraReady(true);
-                  setCameraError(false);
-                  setCameraErrorMessage("");
+                  // Select the largest picture size supported by the active lens (back or front).
+                  // Some Android devices otherwise choose a smaller default output size.
+                  const activeCamera = camera.current;
+                  if (!activeCamera) return;
+                  void (async () => {
+                    try {
+                      const sizes = await activeCamera.getAvailablePictureSizesAsync();
+                      const largest = sizes
+                        .map((value) => {
+                          const match = value.match(/^(\\d+)x(\\d+)$/);
+                          return match ? { value, pixels: Number(match[1]) * Number(match[2]) } : null;
+                        })
+                        .filter((entry): entry is { value: string; pixels: number } => entry !== null)
+                        .sort((left, right) => right.pixels - left.pixels)[0];
+                      if (largest && camera.current === activeCamera) setPictureSize(largest.value);
+                    } catch (error) {
+                      console.warn("[camera] could not read maximum picture size:", error);
+                    }
+                    if (camera.current === activeCamera) {
+                      camera.current?.resumePreview().catch(() => {});
+                      setCameraReady(true);
+                      setCameraError(false);
+                      setCameraErrorMessage("");
+                    }
+                  })();
                 }}
                 onMountError={(event) => {
                   console.warn("[camera] preview mount failed:", event.message);
@@ -130,6 +153,7 @@ export default function CameraScreen() {
           onPress={() => {
             setCameraReady(false);
             setZoom(0);
+            setPictureSize(undefined);
             setFacing((current) => current === "back" ? "front" : "back");
             // Remount the native camera session; this avoids a stale black preview on Android.
             setCameraSession((value) => value + 1);
