@@ -321,6 +321,7 @@ export async function enhancePhoto(job: EnhanceJob, hooks: EnhanceHooks): Promis
       corrections.gamma,
       corrections.contrast,
       corrections.vibrance,
+      job.params.aesthetic,
     ];
     const finished = hold(drawShader(plan.width, plan.height, finish.makeShaderWithChildren(uniforms, [imageShader(current, toOutput)])));
     release(current);
