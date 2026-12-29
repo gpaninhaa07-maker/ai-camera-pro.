@@ -81,8 +81,7 @@ export default function CameraScreen() {
 
   // The preview shows the sensor's whole 3:4 picture; the frame marks the part the format keeps.
   const preview = useMemo(() => {
-    const width = Math.min(area.width, Math.floor((area.height * 3) / 4), 640);
-    return { width, height: Math.floor((width * 4) / 3) };
+    return { width: area.width, height: area.height };
   }, [area]);
 
   const capture = useCallback(async () => {
@@ -156,28 +155,9 @@ export default function CameraScreen() {
 
   return (
     <View className="flex-1 bg-background" style={{ paddingTop: insets.top, paddingBottom: insets.bottom + 8 }}>
-      <View className="flex-row items-center gap-stack px-margin py-stack">
-        <IconButton
-          icon="bolt"
-          android={FLASH_ICON[flash]}
-          label={FLASH_SHORT[flash]}
-          accessibilityLabel={`${FLASH_LABEL[flash]}. Toque para mudar.`}
-          disabled={facing === "front"}
-          onPress={() => {
-            tick();
-            setFlash(nextIn(FLASH_ORDER, flash));
-          }}
-        />
-        <IconButton
-          icon="timer"
-          label={timer === 0 ? "Sem espera" : `${timer} s`}
-          accessibilityLabel={timer === 0 ? "Temporizador desligado. Toque para mudar." : `Temporizador de ${timer} segundos. Toque para mudar.`}
-          onPress={() => {
-            tick();
-            setTimer(nextIn(TIMER_ORDER, timer));
-          }}
-        />
-        <View className="flex-1 items-center justify-center">
+      <View className="items-center py-2"><Text className="text-[15px] font-extrabold tracking-[2px] text-foreground">AI CAMERA PRO</Text></View>
+
+      <View className="flex-1 items-center justify-center">
           <Text className="text-[15px] font-extrabold tracking-[2px] text-foreground">AI CAMERA</Text>
           <Text className="text-[10px] font-bold tracking-[3px] text-primary">PRO STUDIO</Text>
         </View>
@@ -186,7 +166,7 @@ export default function CameraScreen() {
 
       <View className="flex-1 items-center justify-center" onLayout={(event) => setArea(event.nativeEvent.layout)}>
         {preview.width > 0 ? (
-          <View style={{ width: preview.width, height: preview.height, borderRadius: 16, overflow: "hidden", backgroundColor: colors.card }}>
+          <View style={{ width: preview.width, height: preview.height, borderRadius: 0, overflow: "hidden", backgroundColor: colors.card }}>
             {granted ? (
               <GestureDetector gesture={pinch}>
                 <View style={{ width: preview.width, height: preview.height }}>
@@ -195,7 +175,7 @@ export default function CameraScreen() {
                     ref={camera}
                     style={{ width: preview.width, height: preview.height }}
                     facing={facing}
-                    flash={facing === "front" ? "off" : flash}
+                    flash="off"
                     zoom={zoom}
                     mode="picture"
                     onCameraReady={() => {
@@ -228,7 +208,6 @@ export default function CameraScreen() {
               </GestureDetector>
             ) : null}
 
-            {granted && !cameraError ? <FormatFrame width={preview.width} height={preview.height} format={format} /> : null}
 
             {granted && cameraError ? (
               <View className="absolute inset-0 items-center justify-center gap-item bg-card px-margin">
@@ -285,107 +264,12 @@ export default function CameraScreen() {
         ) : null}
       </View>
 
-      <View className="gap-stack pt-stack">
-        <View className="flex-row items-center gap-stack px-margin">
-          <Chip
-            label="Zoom"
-            detail={`${Math.round(zoom * 100)}%`}
-            accessibilityLabel={`Ajustar zoom, ${Math.round(zoom * 100)} por cento`}
-            selected={adjust === "zoom"}
-            onPress={() => setAdjust("zoom")}
-          />
-          <Chip
-            label="Exposição"
-            detail={formatEv(ev)}
-            accessibilityLabel={`Ajustar exposição, ${formatEv(ev)}`}
-            selected={adjust === "exposure"}
-            onPress={() => setAdjust("exposure")}
-          />
-          {adjust === "zoom" ? (
-            <ValueSlider value={zoom} onChange={setZoom} accessibilityLabel="Zoom" valueText={`${Math.round(zoom * 100)} por cento`} />
-          ) : (
-            <ValueSlider
-              value={evValue}
-              onChange={(value) => setEv(snapEv(EV_MIN + value * (EV_MAX - EV_MIN)))}
-              accessibilityLabel="Exposição"
-              valueText={formatEv(ev)}
-              centerMark
-              fromCenter
-            />
-          )}
-        </View>
-
-        <View className="gap-inline">
-          <Text className="px-margin text-[13px] font-semibold tracking-wide text-muted-foreground">FORMATO DA FOTO</Text>
-          <View className="flex-row gap-stack px-margin">
-            {FORMATS.map((entry) => (
-              <Chip
-                key={entry.id}
-                className="flex-1 px-1"
-                label={entry.id === "feed" ? "Feed" : entry.label}
-                detail={entry.ratioLabel}
-                accessibilityLabel={`${entry.label}, ${entry.ratioLabel}, ${entry.width} por ${entry.height}`}
-                selected={entry.id === formatId}
-                disabled={busy}
-                onPress={() => setFormatId(entry.id)}
-              />
-            ))}
-          </View>
-        </View>
-
-        <View className="gap-inline">
-          <Text numberOfLines={1} className="px-margin text-[13px] font-semibold tracking-wide text-muted-foreground">
-            MODO DE QUALIDADE · <Text className="text-[13px] font-semibold text-foreground">{getMode(mode).label}</Text>
-          </Text>
-          <ModePicker mode={mode} onMode={setMode} upscale={upscale} onUpscale={setUpscale} disabled={busy} />
-        </View>
-
-        <View className="flex-row items-center justify-between px-group pt-inline">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={last ? "Abrir a galeria" : "Abrir a galeria, ainda sem fotos"}
-            onPress={() => router.push("/gallery")}
-            className="h-[60px] w-[60px] items-center justify-center overflow-hidden rounded-control bg-secondary active:opacity-70"
-            style={{ borderWidth: 2, borderColor: colors.border }}
-          >
-            {last ? (
-              <Image source={{ uri: (last.enhanced ?? last.original).thumbUri }} style={{ width: 60, height: 60 }} contentFit="cover" transition={150} />
-            ) : (
-              <Icon name="photo.on.rectangle" size={26} />
-            )}
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={countdown !== null ? "Cancelar o temporizador" : "Tirar foto"}
-            accessibilityState={{ disabled: !canShoot }}
-            disabled={!canShoot}
-            onPress={onShutter}
-            className="h-[84px] w-[84px] items-center justify-center rounded-full active:opacity-70"
-            style={{ borderWidth: 4, borderColor: canShoot ? colors.foreground : colors.border }}
-          >
-            {countdown !== null ? (
-              <View style={{ width: 30, height: 30, borderRadius: 6, backgroundColor: colors.destructive }} />
-            ) : (
-              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: canShoot ? colors.primary : colors.secondary, borderWidth: 2, borderColor: colors.background }} />
-            )}
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={facing === "back" ? "Mudar para a câmera frontal" : "Mudar para a câmera traseira"}
-            disabled={busy}
-            onPress={() => {
-              tick();
-              setCameraReady(false);
-              setZoom(0);
-              setFacing(facing === "back" ? "front" : "back");
-            }}
-            className="h-[60px] w-[60px] items-center justify-center rounded-full bg-secondary active:bg-border"
-          >
-            <Icon name="arrow.triangle.2.circlepath" android="cameraswitch" size={28} />
-          </Pressable>
-        </View>
+      <View className="items-center justify-center py-5">
+        <Pressable accessibilityRole="button" accessibilityLabel="Tirar foto" accessibilityState={{ disabled: !canShoot }} disabled={!canShoot} onPress={onShutter} className="h-[88px] w-[88px] items-center justify-center rounded-full active:opacity-70" style={{ borderWidth: 4, borderColor: canShoot ? colors.foreground : colors.border }}>
+          <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: canShoot ? colors.primary : colors.secondary, borderWidth: 2, borderColor: colors.background }} />
+        </Pressable>
+        <Text className="mt-2 text-[13px] font-semibold text-muted-foreground">Toque para fotografar</Text>
+      </View>
       </View>
     </View>
   );
