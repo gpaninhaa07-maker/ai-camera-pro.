@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ModePicker } from "@/components/camera/ModePicker";
@@ -48,6 +48,7 @@ export default function PhotoScreen() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [suggestionDecisions, setSuggestionDecisions] = useState<Record<string, "accepted" | "ignored">>({});
+  const [editPrompt, setEditPrompt] = useState("");
   const cancel = useRef({ cancelled: false });
   const started = useRef(false);
 
@@ -179,6 +180,43 @@ export default function PhotoScreen() {
       </View>
 
       <ScrollView style={{ flexGrow: 0, maxHeight: "52%" }} contentContainerStyle={{ paddingBottom: insets.bottom + 16, paddingTop: 12, gap: 12 }}>
+
+        <View className="mx-margin gap-stack rounded-card bg-card p-inset">
+          <View className="flex-row items-center gap-stack">
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-secondary">
+              <Icon name="wand.and.stars" size={21} color={colors.primary} />
+            </View>
+            <View className="flex-1 gap-1">
+              <Text className="text-[16px] font-semibold text-foreground">Chat de edição com IA</Text>
+              <Text className="text-[13px] leading-[18px] text-muted-foreground">Descreva a alteração que deseja fazer nesta foto.</Text>
+            </View>
+            <Chip label="Em configuração" selected={false} />
+          </View>
+          <TextInput
+            value={editPrompt}
+            onChangeText={setEditPrompt}
+            multiline
+            placeholder="Ex.: desfocar o fundo e ajustar a iluminação…"
+            placeholderTextColor={colors.mutedForeground}
+            accessibilityLabel="Instrução para edição por IA"
+            className="min-h-[88px] rounded-control border border-border bg-background px-3 py-3 text-[14px] text-foreground"
+            style={{ textAlignVertical: "top" }}
+          />
+          <View className="flex-row items-center gap-2 rounded-control bg-secondary p-3">
+            <Icon name="info.circle" size={18} color={colors.mutedForeground} />
+            <Text className="flex-1 text-[12px] leading-[17px] text-muted-foreground">
+              A conexão segura com o serviço de edição ainda não foi configurada. Por isso, a geração de prévias está desativada e nenhuma edição será fingida.
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            disabled
+            className="min-h-[48px] flex-row items-center justify-center gap-2 rounded-control bg-secondary opacity-60"
+          >
+            <Icon name="sparkles" size={18} color={colors.mutedForeground} />
+            <Text className="text-[14px] font-semibold text-muted-foreground">Gerar prévia com IA (indisponível)</Text>
+          </Pressable>
+        </View>
 
         <View className="mx-margin gap-stack rounded-card bg-card p-inset">
           <View className="flex-row items-center gap-stack">
