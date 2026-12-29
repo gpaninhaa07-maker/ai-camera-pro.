@@ -20,6 +20,8 @@ export type ModeParams = {
   contrast: number;
   /** Saturation added to dull colors more than to vivid ones, 0–1. */
   vibrance: number;
+  /** Strength of the soft, faded editorial look, 0–1. */
+  aesthetic: number;
   /** Whether the mode enlarges the photo (2x or 4x). */
   upscale: boolean;
 };
@@ -42,6 +44,7 @@ const none: ModeParams = {
   lowLight: 0,
   contrast: 0,
   vibrance: 0,
+  aesthetic: 0,
   upscale: false,
 };
 
@@ -82,6 +85,13 @@ export const MODES: readonly QualityMode[] = [
     params: { ...none, denoise: 0.8, sharpen: 0.3, autoLevels: 0.5, whiteBalance: 0.4, lowLight: 1, vibrance: 0.15 },
   },
   {
+    id: "aesthetic",
+    label: "Estética suave",
+    short: "Estética",
+    description: "Cores um pouco apagadas, contraste suave, sombras levantadas e um toque quente, inspirado em fotos editoriais.",
+    params: { ...none, aesthetic: 1 },
+  },
+  {
     id: "super",
     label: "Super qualidade",
     short: "Super",
@@ -115,6 +125,7 @@ export function isPassThrough(params: ModeParams, ev: number): boolean {
     params.whiteBalance === 0 &&
     params.lowLight === 0 &&
     params.contrast === 0 &&
-    params.vibrance === 0
+    params.vibrance === 0 &&
+    params.aesthetic === 0
   );
 }
