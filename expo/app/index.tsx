@@ -9,7 +9,6 @@ import { Chip } from "@/components/Chip";
 import { Icon } from "@/components/Icon";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
-import { getFormat } from "@/lib/camera/formats";
 import { removeFile } from "@/lib/gallery/files";
 import { addOriginal } from "@/lib/gallery/store";
 import { impact } from "@/lib/haptics";
@@ -64,9 +63,9 @@ export default function CameraScreen() {
     }
     try {
       impact();
-      const item = await addOriginal(uri, getFormat("stories"), "camera", 0);
+      const item = await addOriginal(uri, null, "camera", 0);
       if (uri.startsWith("file:")) removeFile(uri);
-      router.push({ pathname: "/photo/[id]", params: { id: item.id, mode: "super", scale: "2", auto: "1" } });
+      router.push({ pathname: "/photo/[id]", params: { id: item.id, mode: "super", scale: "1", auto: "1" } });
     } catch (error) {
       console.warn("[camera] storing the original failed", error);
       toast.show({ message: error instanceof ProcessingError ? failureMessage(error) : "Não foi possível guardar a foto. Tente de novo." });
