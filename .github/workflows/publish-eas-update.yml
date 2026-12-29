@@ -1,0 +1,44 @@
+name: Publish EAS Update
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "expo/**"
+      - "!expo/eas.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: expo
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Expo configuration
+        working-directory: expo
+        run: npx expo config --type public
+
+      - name: Publish production update
+        working-directory: expo
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::O segredo EXPO_TOKEN não está disponível neste repositório."
+            exit 1
+          fi
+          npx --yes eas-cli@latest update --channel production --message "Atualização automática pelo GitHub Actions" --environment production --non-interactive
