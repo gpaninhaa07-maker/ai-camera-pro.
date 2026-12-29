@@ -16,9 +16,9 @@ export const MODES: readonly QualityMode[] = [
   { id: "hd", label: "Foto HD", short: "HD", description: "Reduz ruído suavemente e realça detalhes.", params: { ...none, denoise: 0.18, sharpen: 0.5, clarity: 0.2, autoLevels: 0.2 } },
   { id: "profissional", label: "Foto profissional", short: "Profissional", description: "Ajusta luz e cores com equilíbrio natural.", params: { ...none, denoise: 0.12, sharpen: 0.4, autoLevels: 0.35, whiteBalance: 0.25, contrast: 0.15, vibrance: 0.15 } },
   // No gray-world white balance or auto-levels: those could make a dark scene darker or shift its colors.
-  { id: "poucaLuz", label: "Foto com pouca luz", short: "Pouca luz", description: "Clareia fotos escuras sem alterar o tom natural das cores.", params: { ...none, denoise: 0.12, sharpen: 0.2, lowLight: 1 } },
+  { id: "poucaLuz", label: "Foto com pouca luz", short: "Pouca luz", description: "Clareia fotos escuras sem alterar o tom natural das cores.", params: { ...none, denoise: 0.04, sharpen: 0.16, lowLight: 1 } },
   { id: "aesthetic", label: "Estética suave", short: "Estética", description: "Visual editorial suave e levemente quente.", params: { ...none, aesthetic: 1 } },
-  { id: "super", label: "Super qualidade", short: "Super", description: "Melhora luz e cores preservando textura natural.", params: { ...none, denoise: 0.04, sharpen: 0.45, clarity: 0.08, autoLevels: 0.35, whiteBalance: 0.2, lowLight: 0.15, contrast: 0.1, vibrance: 0.12 } },
+  { id: "super", label: "Super qualidade", short: "Super", description: "Melhora luz e cores preservando textura natural.", params: { ...none, denoise: 0.015, sharpen: 0.28, clarity: 0.04, autoLevels: 0.2, whiteBalance: 0, lowLight: 0.12, contrast: 0.06, vibrance: 0.08 } },
   // Upscale must not run color correction or denoising; interpolation alone cannot create real detail.
   { id: "esticada", label: "Foto esticada", short: "Esticada", description: "Amplia a imagem sem mudar suas cores.", params: { ...none, upscale: true } },
 ];
