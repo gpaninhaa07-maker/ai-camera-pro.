@@ -9,7 +9,6 @@ import { Icon } from "./Icon";
 type IconButtonProps = {
   icon: SFSymbol;
   android?: AndroidSymbol;
-  /** Shown beside the icon when given. */
   label?: string;
   accessibilityLabel: string;
   onPress: () => void;
@@ -17,7 +16,7 @@ type IconButtonProps = {
   className?: string;
 };
 
-/** A graphite button with an icon and, where the meaning is not obvious, a word beside it. */
+/** Compact graphite control with a subtle outline and clear pressed feedback. */
 export function IconButton({ icon, android, label, accessibilityLabel, onPress, disabled, className }: IconButtonProps) {
   return (
     <Pressable
@@ -27,14 +26,14 @@ export function IconButton({ icon, android, label, accessibilityLabel, onPress, 
       disabled={disabled}
       onPress={onPress}
       className={cn(
-        "min-h-[48px] min-w-[48px] flex-row items-center justify-center gap-stack rounded-control bg-secondary px-3 active:bg-border",
+        "min-h-[46px] min-w-[46px] flex-row items-center justify-center gap-stack rounded-full border border-border bg-secondary/90 px-3 active:opacity-70",
         disabled ? "opacity-40" : "",
         className,
       )}
     >
-      <Icon name={icon} android={android} size={22} />
+      <Icon name={icon} android={android} size={21} />
       {label ? (
-        <Text numberOfLines={1} className="text-[15px] font-semibold text-foreground">
+        <Text numberOfLines={1} className="text-[14px] font-semibold text-foreground">
           {label}
         </Text>
       ) : null}
