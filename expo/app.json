@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "Untitled",
+    "name": "AI Camera Pro",
     "slug": "pf2bd699bebb94830b3ea16d7e1c7e959",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "scheme": "pf2bd699bebb94830b3ea16d7e1c7e959",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,10 +28,45 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "expo-sharing",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O AI Camera Pro usa a câmera para tirar fotos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "O AI Camera Pro acessa suas fotos para salvar as imagens em álbuns.",
+          "savePhotosPermission": "O AI Camera Pro salva as fotos na galeria do aparelho.",
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O AI Camera Pro abre fotos da sua galeria para melhorá-las.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "android": {
-      "package": "app.pf2bd699bebb94830b3ea16d7e1c7e959"
-    }
+      "package": "app.pf2bd699bebb94830b3ea16d7e1c7e959",
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "backgroundColor": "#050608"
   }
 }

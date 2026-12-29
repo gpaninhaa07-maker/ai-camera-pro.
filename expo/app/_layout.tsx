@@ -84,12 +84,13 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="auto" />
+                <StatusBar style="light" />
                 <ExpandHost>
                   <Stack
                     screenOptions={{
                       headerShown: false,
                       ...platformStackOptions,
+                      contentStyle: { backgroundColor: navigationThemes[scheme].colors.background },
                     }}
                   />
                 </ExpandHost>
