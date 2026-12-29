@@ -54,7 +54,7 @@
         "expo-image-picker",
         {
           "photosPermission": "O AI Camera Pro abre fotos da sua galeria para melhorá-las.",
-          "cameraPermission": false,
+          "cameraPermission": "O AI Camera Pro usa a câmera para tirar fotos.",
           "microphonePermission": false
         }
       ],
@@ -74,7 +74,7 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 3
+      "versionCode": 4
     },
     "backgroundColor": "#050608",
     "owner": "teodorozks-team",
