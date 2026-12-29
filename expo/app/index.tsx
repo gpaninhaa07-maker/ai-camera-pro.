@@ -112,7 +112,7 @@ export default function CameraScreen() {
                       const sizes = await activeCamera.getAvailablePictureSizesAsync();
                       const largest = sizes
                         .map((value) => {
-                          const match = value.match(/^(\\d+)x(\\d+)$/);
+                          const match = value.match(/^(\d+)x(\d+)$/);
                           return match ? { value, pixels: Number(match[1]) * Number(match[2]) } : null;
                         })
                         .filter((entry): entry is { value: string; pixels: number } => entry !== null)
