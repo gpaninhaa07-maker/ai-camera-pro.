@@ -62,6 +62,7 @@ export default function CameraScreen() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
+  const [pictureSize, setPictureSize] = useState<string | undefined>(undefined);
   const [cameraError, setCameraError] = useState(false);
   const [area, setArea] = useState({ width: 0, height: 0 });
 
@@ -184,11 +185,26 @@ export default function CameraScreen() {
                     zoom={zoom}
                     autofocus="on"
                     ratio="4:3"
+                    pictureSize={pictureSize}
                     mode="picture"
                     active={focused}
                     onCameraReady={() => {
                       setCameraReady(true);
                       setCameraError(false);
+                      // Use the largest supported output within a conservative 16 MP
+                      // working budget, keeping full-resolution capture practical on mid-range phones.
+                      void camera.current?.getAvailablePictureSizesAsync().then((sizes) => {
+                        const parsed = sizes
+                          .map((value) => {
+                            const match = /^(\d+)x(\d+)$/.exec(value);
+                            return match ? { value, pixels: Number(match[1]) * Number(match[2]) } : null;
+                          })
+                          .filter((entry): entry is { value: string; pixels: number } => entry !== null)
+                          .sort((a, b) => a.pixels - b.pixels);
+                        const withinBudget = parsed.filter((entry) => entry.pixels <= 16_000_000);
+                        const chosen = withinBudget[withinBudget.length - 1] ?? parsed[parsed.length - 1];
+                        if (chosen) setPictureSize(chosen.value);
+                      }).catch(() => setPictureSize(undefined));
                     }}
                     onMountError={() => setCameraError(true)}
                   />
@@ -354,6 +370,7 @@ export default function CameraScreen() {
             onPress={() => {
               tick();
               setCameraReady(false);
+              setPictureSize(undefined);
               setZoom(0);
               setFacing(facing === "back" ? "front" : "back");
             }}
