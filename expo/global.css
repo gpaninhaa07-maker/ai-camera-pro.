@@ -2,46 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex.
-   AI Camera Pro is a camera: dark in both appearances. Black body, graphite controls, the blue of a focus lamp. */
+/* AI Camera Pro: deep graphite surfaces with a soft violet focus accent. */
 @layer base {
   :root {
-    --background: 5 6 8;
-    --foreground: 242 244 247;
-    --card: 20 23 28;
-    --card-foreground: 242 244 247;
-    --primary: 31 111 229;
+    --background: 8 11 18;
+    --foreground: 244 245 250;
+    --card: 18 24 39;
+    --card-foreground: 244 245 250;
+    --primary: 139 124 255;
     --primary-foreground: 255 255 255;
-    --secondary: 30 34 41;
-    --secondary-foreground: 242 244 247;
-    --muted: 30 34 41;
-    --muted-foreground: 154 163 176;
-    --destructive: 255 90 79;
-    --destructive-foreground: 0 0 0;
-    --border: 38 43 51;
-    --input: 30 34 41;
+    --secondary: 27 35 51;
+    --secondary-foreground: 244 245 250;
+    --muted: 27 35 51;
+    --muted-foreground: 165 174 192;
+    --destructive: 255 107 122;
+    --destructive-foreground: 8 11 18;
+    --border: 42 52 73;
+    --input: 27 35 51;
   }
 
   .dark:root {
-    --background: 5 6 8;
-    --foreground: 242 244 247;
-    --card: 20 23 28;
-    --card-foreground: 242 244 247;
-    --primary: 31 111 229;
+    --background: 8 11 18;
+    --foreground: 244 245 250;
+    --card: 18 24 39;
+    --card-foreground: 244 245 250;
+    --primary: 139 124 255;
     --primary-foreground: 255 255 255;
-    --secondary: 30 34 41;
-    --secondary-foreground: 242 244 247;
-    --muted: 30 34 41;
-    --muted-foreground: 154 163 176;
-    --destructive: 255 90 79;
-    --destructive-foreground: 0 0 0;
-    --border: 38 43 51;
-    --input: 30 34 41;
+    --secondary: 27 35 51;
+    --secondary-foreground: 244 245 250;
+    --muted: 27 35 51;
+    --muted-foreground: 165 174 192;
+    --destructive: 255 107 122;
+    --destructive-foreground: 8 11 18;
+    --border: 42 52 73;
+    --input: 27 35 51;
   }
 }
 
-/* react-native-web lets Text flex-shrink (native Yoga does not), so a one-line
-   tab label in the fixed-height tab item gets squeezed and clips its glyphs. */
 [role="tablist"] [role="tab"] > div[dir] {
   flex-shrink: 0;
 }
