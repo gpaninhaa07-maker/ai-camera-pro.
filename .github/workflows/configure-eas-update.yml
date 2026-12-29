@@ -1,0 +1,42 @@
+name: Configure EAS Update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configure EAS Update
+        working-directory: expo
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::O segredo EXPO_TOKEN não está disponível neste repositório."
+            exit 1
+          fi
+          npx --yes eas-cli@latest update:configure --non-interactive
+
+      - name: Commit generated configuration
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add expo/app.json expo/eas.json
+            git commit -m "Configure EAS Update"
+            git push
+          else
+            echo "A configuração não gerou alterações."
+          fi
