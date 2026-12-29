@@ -42,8 +42,6 @@ export default function CameraScreen() {
     }
   }, [focused]);
 
-  const preview = useMemo(() => ({ width: area.width, height: area.height }), [area]);
-
   const capture = useCallback(async () => {
     if (!camera.current || saving) return;
     setSaving(true);
@@ -81,72 +79,66 @@ export default function CameraScreen() {
   const canShoot = granted && cameraReady && !cameraError && !saving;
 
   return (
-    <View className="flex-1 bg-black" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-      <View className="items-center py-2">
+    <View className="flex-1 bg-black" onLayout={(event) => setArea({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
+      {area.width > 0 && area.height > 0 && granted && focused ? (
+        <View style={{ position: "absolute", top: 0, left: 0, width: area.width, height: area.height }}>
+          <GestureDetector gesture={pinch}>
+            <View style={{ width: area.width, height: area.height }}>
+              <CameraView
+                key={cameraSession}
+                ref={camera}
+                style={{ width: area.width, height: area.height }}
+                facing="back"
+                flash="off"
+                zoom={zoom}
+                mode="picture"
+                onCameraReady={() => { setCameraReady(true); setCameraError(false); setCameraErrorMessage(""); }}
+                onMountError={(event) => {
+                  console.warn("[camera] preview mount failed:", event.message);
+                  setCameraReady(false);
+                  setCameraErrorMessage(event.message || "Não foi possível iniciar a câmera.");
+                  setCameraError(true);
+                }}
+              />
+            </View>
+          </GestureDetector>
+        </View>
+      ) : null}
+
+      <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 8, left: 0, right: 0, alignItems: "center" }}>
         <Text className="text-[15px] font-extrabold tracking-[2px] text-white">AI CAMERA PRO</Text>
       </View>
 
-      <View className="flex-1" onLayout={(event) => setArea({ width: event.nativeEvent.layout.width, height: event.nativeEvent.layout.height })}>
-        {preview.width > 0 && preview.height > 0 ? (
-          <View style={{ width: preview.width, height: preview.height, overflow: "hidden", backgroundColor: colors.card }}>
-            {granted ? (
-              <GestureDetector gesture={pinch}>
-                <View style={{ width: preview.width, height: preview.height }}>
-                  {focused ? (
-                    <CameraView
-                      key={cameraSession}
-                      ref={camera}
-                      style={{ width: preview.width, height: preview.height }}
-                      facing="back"
-                      flash="off"
-                      zoom={zoom}
-                      mode="picture"
-                      onCameraReady={() => { setCameraReady(true); setCameraError(false); setCameraErrorMessage(""); }}
-                      onMountError={(event) => {
-                        console.warn("[camera] preview mount failed:", event.message);
-                        setCameraReady(false);
-                        setCameraErrorMessage(event.message || "Não foi possível iniciar a câmera.");
-                        setCameraError(true);
-                      }}
-                    />
-                  ) : null}
-                </View>
-              </GestureDetector>
-            ) : null}
+      {granted && cameraError ? (
+        <View className="absolute inset-0 items-center justify-center gap-3 bg-black px-5">
+          <Icon name="exclamationmark.triangle" size={36} color="#FFFFFF" />
+          <Text className="text-center text-[17px] font-semibold text-white">A câmera não abriu</Text>
+          <Text className="text-center text-[15px] leading-[21px] text-white">{cameraErrorMessage || "Não foi possível iniciar a câmera."} Feche outros aplicativos que usam a câmera e tente de novo.</Text>
+          <Chip label="Tentar novamente" selected onPress={() => { setCameraError(false); setCameraErrorMessage(""); setCameraReady(false); setCameraSession((value) => value + 1); }} />
+        </View>
+      ) : null}
 
-            {granted && cameraError ? (
-              <View className="absolute inset-0 items-center justify-center gap-3 bg-card px-5">
-                <Icon name="exclamationmark.triangle" size={36} color={colors.mutedForeground} />
-                <Text className="text-center text-[17px] font-semibold text-foreground">A câmera não abriu</Text>
-                <Text className="text-center text-[15px] leading-[21px] text-muted-foreground">{cameraErrorMessage || "Não foi possível iniciar a câmera."} Feche outros aplicativos que usam a câmera e tente de novo.</Text>
-                <Chip label="Tentar novamente" selected onPress={() => { setCameraError(false); setCameraErrorMessage(""); setCameraReady(false); setCameraSession((value) => value + 1); }} />
-              </View>
-            ) : null}
+      {!granted ? (
+        <View className="absolute inset-0 items-center justify-center gap-3 bg-card px-5">
+          <Icon name="camera" size={40} color={colors.primary} />
+          <Text accessibilityRole="header" className="text-center text-[22px] font-bold text-foreground">Permita o uso da câmera</Text>
+          <Text className="text-center text-[16px] leading-[23px] text-muted-foreground">O AI Camera Pro usa a câmera para tirar suas fotos. Elas ficam guardadas no seu aparelho.</Text>
+          {permission && !permission.granted && !permission.canAskAgain ? (
+            <Chip label="Abrir ajustes do Android" selected onPress={() => Linking.openSettings().catch(() => {})} />
+          ) : (
+            <Chip label="Continuar" selected disabled={!permission} onPress={() => requestPermission()} />
+          )}
+        </View>
+      ) : null}
 
-            {!granted ? (
-              <View className="absolute inset-0 items-center justify-center gap-3 bg-card px-5">
-                <Icon name="camera" size={40} color={colors.primary} />
-                <Text accessibilityRole="header" className="text-center text-[22px] font-bold text-foreground">Permita o uso da câmera</Text>
-                <Text className="text-center text-[16px] leading-[23px] text-muted-foreground">O AI Camera Pro usa a câmera para tirar suas fotos. Elas ficam guardadas no seu aparelho.</Text>
-                {permission && !permission.granted && !permission.canAskAgain ? (
-                  <Chip label="Abrir ajustes do Android" selected onPress={() => Linking.openSettings().catch(() => {})} />
-                ) : (
-                  <Chip label="Continuar" selected disabled={!permission} onPress={() => requestPermission()} />
-                )}
-              </View>
-            ) : null}
+      {saving ? (
+        <View className="absolute inset-0 items-center justify-center gap-3 bg-black/60" accessibilityLiveRegion="polite">
+          <ActivityIndicator size="large" color="#FFFFFF" />
+          <Text className="text-[17px] font-semibold text-white">Guardando a foto…</Text>
+        </View>
+      ) : null}
 
-            {saving ? (
-              <View className="absolute inset-0 items-center justify-center gap-3 bg-black/60" accessibilityLiveRegion="polite">
-                <ActivityIndicator size="large" color="#FFFFFF" />
-                <Text className="text-[17px] font-semibold text-white">Guardando a foto…</Text>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-
-      <View className="items-center justify-center py-4">
+      <View style={{ position: "absolute", left: 0, right: 0, bottom: insets.bottom + 18, alignItems: "center", justifyContent: "center" }}>
         <Pressable accessibilityRole="button" accessibilityLabel="Tirar foto" accessibilityState={{ disabled: !canShoot }} disabled={!canShoot} onPress={capture} className="h-[88px] w-[88px] items-center justify-center rounded-full active:opacity-70" style={{ borderWidth: 4, borderColor: canShoot ? "#FFFFFF" : "#777777" }}>
           <View style={{ width: 68, height: 68, borderRadius: 34, backgroundColor: canShoot ? colors.primary : "#555555", borderWidth: 2, borderColor: "#000000" }} />
         </Pressable>
