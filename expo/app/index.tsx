@@ -61,7 +61,7 @@ export default function CameraScreen() {
       impact();
       const item = await addOriginal(uri, getFormat("stories"), "camera", 0);
       if (uri.startsWith("file:")) removeFile(uri);
-      router.push({ pathname: "/photo/[id]", params: { id: item.id, mode: "super", scale: "2", auto: "1" } });
+      router.push({ pathname: "/photo/[id]", params: { id: item.id, mode: "normal", scale: "2" } });
     } catch (error) {
       console.warn("[camera] storing the original failed", error);
       toast.show({ message: error instanceof ProcessingError ? failureMessage(error) : "Não foi possível guardar a foto. Tente de novo." });
