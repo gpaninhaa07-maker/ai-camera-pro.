@@ -39,7 +39,12 @@ export default function CameraScreen() {
       setCameraError(false);
       setCameraErrorMessage("");
       setCameraSession((value) => value + 1);
+      return;
     }
+
+    // Release the native camera as soon as this screen loses focus.
+    setCameraReady(false);
+    camera.current?.pausePreview().catch(() => {});
   }, [focused]);
 
   const capture = useCallback(async () => {
@@ -87,12 +92,19 @@ export default function CameraScreen() {
               <CameraView
                 key={cameraSession}
                 ref={camera}
+                active={focused}
                 style={{ width: area.width, height: area.height }}
                 facing="back"
                 flash="off"
                 zoom={zoom}
                 mode="picture"
-                onCameraReady={() => { setCameraReady(true); setCameraError(false); setCameraErrorMessage(""); }}
+                onCameraReady={() => {
+                  // Some Android devices need the preview explicitly resumed after capture/navigation.
+                  camera.current?.resumePreview().catch(() => {});
+                  setCameraReady(true);
+                  setCameraError(false);
+                  setCameraErrorMessage("");
+                }}
                 onMountError={(event) => {
                   console.warn("[camera] preview mount failed:", event.message);
                   setCameraReady(false);
