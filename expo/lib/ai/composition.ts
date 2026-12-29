@@ -5,6 +5,7 @@ import {
   type DetectedFace,
 } from "@rbayuokt/expo-face-vision";
 import type { ModeId } from "@/lib/processing/modes";
+import { inspectPhotoStats } from "@/lib/processing/engine";
 
 export type CompositionSuggestion = {
   id: string;
@@ -37,13 +38,22 @@ export async function analyzeComposition(uri: string): Promise<CompositionReport
     minFaceSize: 0.08,
   });
   const whole = await measureFaceRegion(uri);
+  const tone = await inspectPhotoStats(uri);
   const largest = [...detection.faces].sort((a, b) => b.bounds.width * b.bounds.height - a.bounds.width * a.bounds.height)[0];
   const suggestions: CompositionSuggestion[] = [];
   const details = [
     `Luz geral: ${percent(whole.brightness)}%`,
     `Contraste geral: ${percent(whole.contrast)}%`,
     `Nitidez geral: ${Math.round(whole.laplacianVariance)} (medida técnica)`,
+    `Média de cor RGB: ${percent(tone.meanRgb[0])}/${percent(tone.meanRgb[1])}/${percent(tone.meanRgb[2])}`,
   ];
+  const colorSpread = Math.max(...tone.meanRgb) - Math.min(...tone.meanRgb);
+  if (colorSpread > 0.09) suggestions.push({
+    id: "color",
+    title: "Possível dominante de cor",
+    detail: "Os canais de cor estão desequilibrados. O modo Foto profissional pode tentar neutralizar uma dominante, mas confira o resultado antes de salvar.",
+    mode: "profissional",
+  });
 
   if (!largest) {
     if (whole.brightness < 0.28) suggestions.push({ id: "light", title: "Iluminação baixa", detail: "A foto está escura. Experimente o modo Pouca luz.", mode: "poucaLuz" });
@@ -94,6 +104,6 @@ export async function analyzeComposition(uri: string): Promise<CompositionReport
       : "Rosto detectado. Confira as medidas e sugestões de composição.",
     details,
     suggestions,
-    note: "Análise executada no aparelho. O app não avalia automaticamente objetos que distraem no fundo nem altera ou substitui a foto original.",
+    note: "Análise executada no aparelho. A leitura de cor é uma estimativa global; objetos que distraem no fundo ainda não são identificados automaticamente. A foto original não é alterada.",
   };
 }
