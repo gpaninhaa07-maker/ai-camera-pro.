@@ -62,12 +62,22 @@ export default function CameraScreen() {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
-  const [pictureSize, setPictureSize] = useState<string | undefined>(undefined);
   const [cameraError, setCameraError] = useState(false);
+  const [cameraErrorMessage, setCameraErrorMessage] = useState("");
+  const [cameraSession, setCameraSession] = useState(0);
   const [area, setArea] = useState({ width: 0, height: 0 });
 
   const format = getFormat(formatId);
   const granted = permission?.granted === true;
+
+  useEffect(() => {
+    if (focused) {
+      setCameraReady(false);
+      setCameraError(false);
+      setCameraErrorMessage("");
+      setCameraSession((value) => value + 1);
+    }
+  }, [focused]);
 
   // The preview shows the sensor's whole 3:4 picture; the frame marks the part the format keeps.
   const preview = useMemo(() => {
@@ -177,37 +187,26 @@ export default function CameraScreen() {
             {granted ? (
               <GestureDetector gesture={pinch}>
                 <View style={{ width: preview.width, height: preview.height }}>
-                  <CameraView
+                  {focused ? <CameraView
+                    key={facing + "-" + cameraSession}
                     ref={camera}
                     style={{ width: preview.width, height: preview.height }}
                     facing={facing}
                     flash={facing === "front" ? "off" : flash}
                     zoom={zoom}
-                    autofocus="on"
-                    ratio="4:3"
-                    pictureSize={pictureSize}
                     mode="picture"
-                    active={focused}
                     onCameraReady={() => {
                       setCameraReady(true);
                       setCameraError(false);
-                      // Use the largest supported output within a conservative 16 MP
-                      // working budget, keeping full-resolution capture practical on mid-range phones.
-                      void camera.current?.getAvailablePictureSizesAsync().then((sizes) => {
-                        const parsed = sizes
-                          .map((value) => {
-                            const match = /^(\d+)x(\d+)$/.exec(value);
-                            return match ? { value, pixels: Number(match[1]) * Number(match[2]) } : null;
-                          })
-                          .filter((entry): entry is { value: string; pixels: number } => entry !== null)
-                          .sort((a, b) => a.pixels - b.pixels);
-                        const withinBudget = parsed.filter((entry) => entry.pixels <= 16_000_000);
-                        const chosen = withinBudget[withinBudget.length - 1] ?? parsed[parsed.length - 1];
-                        if (chosen) setPictureSize(chosen.value);
-                      }).catch(() => setPictureSize(undefined));
+                      setCameraErrorMessage("");
                     }}
-                    onMountError={() => setCameraError(true)}
-                  />
+                    onMountError={(event) => {
+                      console.warn("[camera] preview mount failed:", event.message);
+                      setCameraReady(false);
+                      setCameraErrorMessage(event.message || "Não foi possível iniciar a câmera.");
+                      setCameraError(true);
+                    }}
+                  /> : null}
                   {/* An approximation of the exposure setting; the exact change is made to the photo's pixels. */}
                   {ev !== 0 ? (
                     <View
@@ -233,9 +232,15 @@ export default function CameraScreen() {
                 <Icon name="exclamationmark.triangle" size={36} color={colors.mutedForeground} />
                 <Text className="text-center text-[17px] font-semibold text-foreground">A câmera não abriu</Text>
                 <Text className="text-center text-[15px] leading-[21px] text-muted-foreground">
-                  Feche outros aplicativos que usam a câmera e tente de novo. Você também pode melhorar uma foto da galeria.
+                  {cameraErrorMessage || "Não foi possível iniciar a câmera."} Feche outros aplicativos que usam a câmera e tente de novo.
                 </Text>
-                <Chip label="Abrir a galeria" selected onPress={() => router.push("/gallery")} />
+                <Chip label="Tentar abrir novamente" selected onPress={() => {
+                  setCameraError(false);
+                  setCameraErrorMessage("");
+                  setCameraReady(false);
+                  setCameraSession((value) => value + 1);
+                }} />
+                <Chip label="Abrir a galeria" onPress={() => router.push("/gallery")} />
               </View>
             ) : null}
 
@@ -370,7 +375,6 @@ export default function CameraScreen() {
             onPress={() => {
               tick();
               setCameraReady(false);
-              setPictureSize(undefined);
               setZoom(0);
               setFacing(facing === "back" ? "front" : "back");
             }}
