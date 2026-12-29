@@ -1,4 +1,4 @@
-const { withGradleProperties } = require("expo/config-plugins");
+const { withGradleProperties } = require("@expo/config-plugins");
 
 // react-native-webgpu declares Android API level 26; Expo builds for 24 unless this property is set.
 const MIN_SDK_VERSION = 26;
