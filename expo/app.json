@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "AI Camera Pro",
-    "slug": "pf2bd699bebb94830b3ea16d7e1c7e959",
+    "slug": "teodoro",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -67,6 +67,12 @@
         "android.permission.RECORD_AUDIO"
       ]
     },
-    "backgroundColor": "#050608"
+    "backgroundColor": "#050608",
+    "owner": "teodorozks-team",
+    "extra": {
+      "eas": {
+        "projectId": "6f3efb72-0a55-43c5-a97c-6e03a50910f4"
+      }
+    }
   }
 }
