@@ -25,6 +25,7 @@ export default function CameraScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [zoom, setZoom] = useState(0);
+  const [facing, setFacing] = useState<"back" | "front">("back");
   const [saving, setSaving] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState(false);
@@ -94,7 +95,7 @@ export default function CameraScreen() {
                 ref={camera}
                 active={focused}
                 style={{ width: area.width, height: area.height }}
-                facing="back"
+                facing={facing}
                 flash="off"
                 zoom={zoom}
                 mode="picture"
@@ -120,6 +121,25 @@ export default function CameraScreen() {
       <View pointerEvents="none" style={{ position: "absolute", top: insets.top + 8, left: 0, right: 0, alignItems: "center" }}>
         <Text className="text-[15px] font-extrabold tracking-[2px] text-white">AI CAMERA PRO</Text>
       </View>
+
+      {granted && !cameraError ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={facing === "back" ? "Ativar câmera frontal" : "Ativar câmera traseira"}
+          disabled={saving}
+          onPress={() => {
+            setCameraReady(false);
+            setZoom(0);
+            setFacing((current) => current === "back" ? "front" : "back");
+            // Remount the native camera session; this avoids a stale black preview on Android.
+            setCameraSession((value) => value + 1);
+          }}
+          style={{ position: "absolute", right: 22, bottom: insets.bottom + 126, minWidth: 112, height: 46, borderRadius: 24, paddingHorizontal: 14, backgroundColor: "rgba(0,0,0,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.75)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: saving ? 0.5 : 1 }}
+        >
+          <Icon name="camera.rotate" android="flip_camera_android" size={21} color="#FFFFFF" />
+          <Text className="text-[13px] font-semibold text-white">{facing === "back" ? "Frontal" : "Traseira"}</Text>
+        </Pressable>
+      ) : null}
 
       {granted && cameraError ? (
         <View className="absolute inset-0 items-center justify-center gap-3 bg-black px-5">
