@@ -95,8 +95,9 @@ export const MODES: readonly QualityMode[] = [
     id: "super",
     label: "Super qualidade",
     short: "Super",
-    description: "Aplica tudo junto: ruído, nitidez, detalhes, luz, sombras e cores.",
-    params: { ...none, denoise: 0.5, sharpen: 0.7, clarity: 0.35, autoLevels: 0.8, whiteBalance: 0.6, lowLight: 0.5, contrast: 0.2, vibrance: 0.3 },
+    description: "Melhora luz e cores com suavização mínima para preservar a textura natural da pele, cabelo e roupas.",
+    // Keep fine texture: heavy bilateral denoising was making faces and fabrics look waxy.
+    params: { ...none, denoise: 0.04, sharpen: 0.45, clarity: 0.08, autoLevels: 0.35, whiteBalance: 0.2, lowLight: 0.15, contrast: 0.1, vibrance: 0.12 },
   },
   {
     id: "esticada",
