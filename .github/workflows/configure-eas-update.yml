@@ -1,3 +1,4 @@
+
 name: Configure EAS Update
 
 on:
@@ -18,13 +19,17 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install dependencies
+        working-directory: expo
+        run: npm install --no-audit --no-fund
+
       - name: Configure EAS Update
         working-directory: expo
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
-            echo "::error::O segredo EXPO_TOKEN não está disponível neste repositório."
+            echo "::error::EXPO_TOKEN não encontrado."
             exit 1
           fi
           npx --yes eas-cli@latest update:configure --non-interactive
