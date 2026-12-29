@@ -195,6 +195,16 @@ function analyze(image: SkImage): PhotoStats {
   return { ...tone, noise: patchBytes ? measureNoise(patchBytes, patchSide, patchSide) : 0.012 };
 }
 
+/** Reads lightweight tone and color statistics without changing or exporting the original. */
+export async function inspectPhotoStats(uri: string): Promise<PhotoStats> {
+  const image = await open(uri);
+  try {
+    return analyze(image);
+  } finally {
+    image.dispose();
+  }
+}
+
 export type EncodedPhoto = { bytes: Uint8Array; thumb: Uint8Array; width: number; height: number };
 
 /**
