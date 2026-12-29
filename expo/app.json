@@ -22,7 +22,6 @@
       "output": "single"
     },
     "plugins": [
-      "./plugins/with-android-camera-permission",
       "./plugins/lovable-android-min-sdk",
       "./plugins/gradle-build-tuning",
       "expo-router",
@@ -64,7 +63,8 @@
         {
           "cameraPermission": "O AI Camera Pro usa a câmera para tirar fotos e analisar o enquadramento."
         }
-      ]
+      ],
+      "./plugins/with-android-camera-permission"
     ],
     "android": {
       "package": "app.pf2bd699bebb94830b3ea16d7e1c7e959",
@@ -74,7 +74,7 @@
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "backgroundColor": "#050608",
     "owner": "teodorozks-team",
