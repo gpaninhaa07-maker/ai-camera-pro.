@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ModePicker } from "@/components/camera/ModePicker";
@@ -14,6 +14,7 @@ import { ProcessingPanel } from "@/components/photo/ProcessingPanel";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import { enhance } from "@/lib/ai/enhancer";
+import { analyzeComposition, type CompositionReport } from "@/lib/ai/composition";
 import { formatEv } from "@/lib/camera/settings";
 import { formatDateTime, formatMegapixels, formatSize } from "@/lib/format";
 import { deleteEnhanced, deleteItem, saveEnhanced, useGalleryItem } from "@/lib/gallery/store";
@@ -43,10 +44,29 @@ export default function PhotoScreen() {
   const [fullscreen, setFullscreen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [composition, setComposition] = useState<CompositionReport | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [suggestionDecisions, setSuggestionDecisions] = useState<Record<string, "accepted" | "ignored">>({});
   const cancel = useRef({ cancelled: false });
   const started = useRef(false);
 
   const selected = getMode(mode);
+
+  const runCompositionAnalysis = useCallback(async () => {
+    if (!item || analyzing) return;
+    setAnalyzing(true);
+    setAnalysisError(null);
+    setComposition(null);
+    setSuggestionDecisions({});
+    try {
+      setComposition(await analyzeComposition(item.original.uri));
+    } catch (error) {
+      setAnalysisError(error instanceof Error ? error.message : "Não foi possível analisar esta foto neste aparelho.");
+    } finally {
+      setAnalyzing(false);
+    }
+  }, [item, analyzing]);
   const ev = item?.ev ?? 0;
   const nothingToDo = isPassThrough(selected.params, ev);
   const requestedScale = selected.params.upscale ? upscale : 1;
@@ -159,6 +179,76 @@ export default function PhotoScreen() {
       </View>
 
       <ScrollView style={{ flexGrow: 0, maxHeight: "52%" }} contentContainerStyle={{ paddingBottom: insets.bottom + 16, paddingTop: 12, gap: 12 }}>
+
+        <View className="mx-margin gap-stack rounded-card bg-card p-inset">
+          <View className="flex-row items-center gap-stack">
+            <View className="flex-1 gap-1">
+              <Text className="text-[16px] font-semibold text-foreground">Análise inteligente da foto</Text>
+              <Text className="text-[13px] leading-[18px] text-muted-foreground">Verifica enquadramento, posição, inclinação, iluminação e nitidez no próprio celular.</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              disabled={analyzing}
+              onPress={runCompositionAnalysis}
+              className="min-h-[44px] flex-row items-center justify-center gap-2 rounded-control bg-primary px-3 active:opacity-80"
+            >
+              {analyzing ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : <Icon name="sparkles" size={18} color={colors.primaryForeground} />}
+              <Text className="text-[14px] font-semibold text-primary-foreground">{analyzing ? "Analisando" : "Analisar com IA"}</Text>
+            </Pressable>
+          </View>
+          {analysisError ? <Text className="text-[13px] leading-[18px] text-destructive">{analysisError}</Text> : null}
+          {composition ? (
+            <View className="gap-stack">
+              <Text className="text-[14px] font-semibold text-foreground">{composition.summary}</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {composition.details.map((detail) => (
+                  <View key={detail} className="rounded-control bg-secondary px-3 py-2">
+                    <Text className="text-[12px] text-foreground">{detail}</Text>
+                  </View>
+                ))}
+              </View>
+              {composition.suggestions.length ? (
+                <View className="gap-stack">
+                  <Text className="text-[13px] font-semibold tracking-wide text-muted-foreground">SUGESTÕES</Text>
+                  {composition.suggestions.map((suggestion) => {
+                    const decision = suggestionDecisions[suggestion.id];
+                    return (
+                      <View key={suggestion.id} className="gap-2 rounded-control bg-secondary p-3">
+                        <Text className="text-[14px] font-semibold text-foreground">{suggestion.title}</Text>
+                        <Text className="text-[13px] leading-[18px] text-muted-foreground">{suggestion.detail}</Text>
+                        {decision ? (
+                          <Text className="text-[12px] font-semibold text-muted-foreground">{decision === "accepted" ? "Sugestão aceita" : "Sugestão ignorada"}</Text>
+                        ) : (
+                          <View className="flex-row gap-2">
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() => {
+                                setSuggestionDecisions((current) => ({ ...current, [suggestion.id]: "accepted" }));
+                                if (suggestion.mode) setMode(suggestion.mode);
+                              }}
+                              className="min-h-[40px] flex-1 items-center justify-center rounded-control bg-primary px-3"
+                            >
+                              <Text className="text-[13px] font-semibold text-primary-foreground">{suggestion.mode ? "Aceitar e usar modo" : "Aceitar"}</Text>
+                            </Pressable>
+                            <Pressable
+                              accessibilityRole="button"
+                              onPress={() => setSuggestionDecisions((current) => ({ ...current, [suggestion.id]: "ignored" }))}
+                              className="min-h-[40px] flex-1 items-center justify-center rounded-control bg-background px-3"
+                            >
+                              <Text className="text-[13px] font-semibold text-foreground">Ignorar</Text>
+                            </Pressable>
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : <Text className="text-[13px] text-muted-foreground">Nenhum ajuste técnico prioritário foi identificado.</Text>}
+              <Text className="text-[12px] leading-[17px] text-muted-foreground">{composition.note}</Text>
+            </View>
+          ) : null}
+        </View>
+
         {enhanced ? (
           <View className="flex-row gap-stack px-margin">
             <Chip className="flex-1" label="Original" selected={view === "original"} onPress={() => setView("original")} />
