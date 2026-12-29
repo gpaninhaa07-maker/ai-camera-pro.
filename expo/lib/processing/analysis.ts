@@ -100,7 +100,23 @@ const LOW_LIGHT_TARGET = 0.42;
 export function deriveCorrections(stats: PhotoStats, params: ModeParams, ev: number): Corrections {
   // Noise filter: stronger on photos that measure noisy, never off when the mode asks for it.
   const noiseFactor = clamp(stats.noise / 0.012, 0.6, 2.2);
-  const denoiseSigma = params.denoise > 0 ? (0.015 + 0.055 * params.denoise) * noiseFactor : 0;
+  const denoiseSigma = params.denoise > 0 ? (0.008 + 0.025 * params.denoise) * noiseFactor : 0;
+
+  // Enlargement must preserve the captured pixels' colors and tone: interpolation only, no color correction.
+  if (params.upscale) {
+    return {
+      denoiseSigma: 0,
+      sharpen: 0,
+      clarity: 0,
+      whiteBalance: [1, 1, 1],
+      gain: Math.pow(2, ev),
+      black: 0,
+      white: 1,
+      gamma: 1,
+      contrast: 0,
+      vibrance: 0,
+    };
+  }
 
   // White balance: gray-world gains, limited so a photo of one color (a sunset, a lawn) is not washed out.
   const [r, g, b] = stats.meanRgb;
@@ -118,16 +134,15 @@ export function deriveCorrections(stats: PhotoStats, params: ModeParams, ev: num
   const black = clamp(stats.blackPoint, 0, 0.12) * params.autoLevels;
   const white = 1 - clamp(1 - stats.whitePoint, 0, 0.3) * params.autoLevels;
 
-  // Lift genuinely dark photos with a bounded exposure gain; keep color channels unchanged.
+  // Lift shadows progressively on genuinely dark photos. Keep channel balance neutral so
+  // brightening does not introduce a yellow or orange cast.
   let gamma = 1;
   let lowLightGain = 1;
   if (params.lowLight > 0 && stats.meanLuma < LOW_LIGHT_TARGET) {
     const mean = clamp(stats.meanLuma, 0.035, 0.98);
-    lowLightGain = clamp(Math.pow(LOW_LIGHT_TARGET / mean, 0.45 * params.lowLight), 1, 1.75);
-    const normalized = clamp((stats.meanLuma - black) / Math.max(white - black, 0.05), 0.02, 0.98);
-    const target = clamp(LOW_LIGHT_TARGET / lowLightGain, 0.02, 0.98);
-    const full = clamp(Math.log(target) / Math.log(normalized), 0.55, 1);
-    gamma = 1 + (full - 1) * params.lowLight;
+    const darkness = clamp((LOW_LIGHT_TARGET - mean) / LOW_LIGHT_TARGET, 0, 1);
+    lowLightGain = clamp(Math.pow(LOW_LIGHT_TARGET / mean, 0.32 * params.lowLight), 1, 1.6);
+    gamma = 1 - 0.20 * params.lowLight * darkness;
   }
 
   return {
