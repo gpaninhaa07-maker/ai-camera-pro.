@@ -95,7 +95,7 @@ export type Corrections = {
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 /** The mid-tone a dark photo is lifted toward. */
-const LOW_LIGHT_TARGET = 0.4;
+const LOW_LIGHT_TARGET = 0.42;
 
 export function deriveCorrections(stats: PhotoStats, params: ModeParams, ev: number): Corrections {
   // Noise filter: stronger on photos that measure noisy, never off when the mode asks for it.
@@ -118,14 +118,16 @@ export function deriveCorrections(stats: PhotoStats, params: ModeParams, ev: num
   const black = clamp(stats.blackPoint, 0, 0.12) * params.autoLevels;
   const white = 1 - clamp(1 - stats.whitePoint, 0, 0.3) * params.autoLevels;
 
-  // Low light: the gamma that brings the measured average to the target, only for photos darker than it.
+  // Lift genuinely dark photos with a bounded exposure gain; keep color channels unchanged.
   let gamma = 1;
-  if (params.lowLight > 0) {
-    const mean = clamp((stats.meanLuma - black) / Math.max(white - black, 0.05), 0.02, 0.98);
-    if (mean < LOW_LIGHT_TARGET) {
-      const full = clamp(Math.log(LOW_LIGHT_TARGET) / Math.log(mean), 0.45, 1);
-      gamma = 1 + (full - 1) * params.lowLight;
-    }
+  let lowLightGain = 1;
+  if (params.lowLight > 0 && stats.meanLuma < LOW_LIGHT_TARGET) {
+    const mean = clamp(stats.meanLuma, 0.035, 0.98);
+    lowLightGain = clamp(Math.pow(LOW_LIGHT_TARGET / mean, 0.45 * params.lowLight), 1, 1.75);
+    const normalized = clamp((stats.meanLuma - black) / Math.max(white - black, 0.05), 0.02, 0.98);
+    const target = clamp(LOW_LIGHT_TARGET / lowLightGain, 0.02, 0.98);
+    const full = clamp(Math.log(target) / Math.log(normalized), 0.55, 1);
+    gamma = 1 + (full - 1) * params.lowLight;
   }
 
   return {
@@ -133,7 +135,7 @@ export function deriveCorrections(stats: PhotoStats, params: ModeParams, ev: num
     sharpen: params.sharpen,
     clarity: params.clarity,
     whiteBalance: wb,
-    gain: Math.pow(2, ev),
+    gain: Math.pow(2, ev) * lowLightGain,
     black,
     white,
     gamma,
@@ -149,7 +151,7 @@ export function describeCorrections(corrections: Corrections, scale: number): st
   if (corrections.sharpen > 0) lines.push("Nitidez aumentada");
   if (corrections.clarity > 0) lines.push("Detalhes realçados");
   if (corrections.black > 0.004 || corrections.white < 0.996) lines.push("Níveis de luz ajustados");
-  if (corrections.gamma < 0.99) lines.push("Sombras clareadas");
+  if (corrections.gamma < 0.99 || corrections.gain > 1.01) lines.push("Foto clareada");
   if (corrections.whiteBalance.some((gain) => Math.abs(gain - 1) > 0.01)) lines.push("Cores corrigidas");
   if (corrections.contrast > 0) lines.push("Contraste ajustado");
   if (corrections.vibrance > 0) lines.push("Cores mais vivas");
