@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 
 type ChipProps = {
   label: string;
-  /** A second, quieter line, such as the proportion of a format. */
   detail?: string;
   selected: boolean;
   onPress: () => void;
@@ -15,7 +14,7 @@ type ChipProps = {
   accessibilityLabel?: string;
 };
 
-/** A large choice button: one of a few options, the selected one filled in the app's blue. */
+/** Consistent pill selector with a clear selected state and touch feedback. */
 export function Chip({ label, detail, selected, onPress, disabled, className, accessibilityLabel }: ChipProps) {
   return (
     <Pressable
@@ -28,18 +27,18 @@ export function Chip({ label, detail, selected, onPress, disabled, className, ac
         onPress();
       }}
       className={cn(
-        "min-h-[48px] min-w-[48px] items-center justify-center rounded-control px-3 py-1",
-        selected ? "bg-primary" : "bg-secondary active:bg-border",
+        "min-h-[46px] min-w-[48px] items-center justify-center rounded-full border px-4 py-2",
+        selected ? "border-primary bg-primary" : "border-border bg-secondary/75 active:bg-border",
         disabled ? "opacity-40" : "",
         className,
       )}
     >
       <View className="items-center">
-        <Text numberOfLines={1} className={cn("text-[15px] font-semibold", selected ? "text-primary-foreground" : "text-foreground")}>
+        <Text numberOfLines={1} className={cn("text-[14px] font-semibold", selected ? "text-primary-foreground" : "text-foreground")}>
           {label}
         </Text>
         {detail ? (
-          <Text numberOfLines={1} className={cn("text-[13px]", selected ? "text-primary-foreground" : "text-muted-foreground")}>
+          <Text numberOfLines={1} className={cn("text-[12px]", selected ? "text-primary-foreground/80" : "text-muted-foreground")}>
             {detail}
           </Text>
         ) : null}
