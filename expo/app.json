@@ -56,6 +56,12 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "@rbayuokt/expo-face-vision",
+        {
+          "cameraPermission": "O AI Camera Pro usa a câmera para tirar fotos e analisar o enquadramento."
+        }
       ]
     ],
     "android": {
