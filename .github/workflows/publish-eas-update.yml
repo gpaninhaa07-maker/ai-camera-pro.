@@ -41,4 +41,5 @@ jobs:
             echo "::error::O segredo EXPO_TOKEN não está disponível neste repositório."
             exit 1
           fi
-          npx --yes eas-cli@latest update --channel production --message "Atualização automática pelo GitHub Actions" --environment production --non-interactive
+          npx --yes eas-cli@latest update --channel preview --message "Atualização automática (APK de teste)" --environment production --non-interactive
+          npx --yes eas-cli@latest update --channel production --message "Atualização automática (produção)" --environment production --non-interactive
